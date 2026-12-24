@@ -217,7 +217,7 @@ func runRefreshSessionBlocking(
                 // Must run after normalizeLayoutReason(): that is what moves a window that just
                 // went fullscreen into the workspace's fullscreen container, which is where the
                 // suppression reads it from.
-                updateNativeFullscreenChromeSuppression()
+                updateNativeFullscreenChromeSuppression(canReuseWindowList: true)
                 if shouldLayoutWorkspaces {
                     try await layoutWorkspaces()
                     try checkCancellation()
@@ -292,7 +292,7 @@ func runLightSession<T>(
 
                 let focusAfter = nativeFocusTarget
 
-                updateNativeFullscreenChromeSuppression()
+                updateNativeFullscreenChromeSuppression(canReuseWindowList: true)
                 try await layoutWorkspaces()
                 try checkCancellation()
                 if focusBefore != focusAfter && nativeFocusTarget == focusAfter {
@@ -463,6 +463,7 @@ func refreshObs(_: AXObserver, _ ax: AXUIElement, notif: CFString, _: UnsafeMuta
         isMinimizeStateNotif && invalidateNativeStateWindowId == nil ? axTaskLocalAppThreadToken?.pid : nil
     let sourcePid = axTaskLocalAppThreadToken?.pid
     Task { @MainActor in
+        if isMinimizeStateNotif { invalidateFullscreenWindowList() }
         if let invalidateNativeStateWindowId {
             Window.get(byId: invalidateNativeStateWindowId)?.invalidateLastKnownNativeState()
         } else if let invalidateNativeStateAppPid {

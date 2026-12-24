@@ -17,10 +17,22 @@ enum AxFrameRecords {
     }
 
     private static let entries = OSAllocatedUnfairLock(initialState: [UInt32: Entry]())
+    private static let frameGeneration = OSAllocatedUnfairLock(initialState: UInt64(0))
+
+    static var generation: UInt64 { frameGeneration.withLock { $0 } }
 
     static subscript(windowId: UInt32) -> AxFrameRecord? {
         get { entries.withLock { $0[windowId]?.record } }
-        set { entries.withLock { $0[windowId, default: Entry()].record = newValue } }
+        set {
+            let didChangeFrame = entries.withLock {
+                let old = $0[windowId]?.record
+                $0[windowId, default: Entry()].record = newValue
+                return old?.requestedTopLeft != newValue?.requestedTopLeft ||
+                    old?.requestedSize != newValue?.requestedSize ||
+                    old?.observed != newValue?.observed
+            }
+            if didChangeFrame { frameGeneration.withLock { $0 += 1 } }
+        }
     }
 
     static func registerRequest(_ windowId: UInt32) -> UInt64 {

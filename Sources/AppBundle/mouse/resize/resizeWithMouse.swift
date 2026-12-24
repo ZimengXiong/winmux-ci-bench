@@ -8,6 +8,7 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
     let sourcePid = axTaskLocalAppThreadToken?.pid
     Task { @MainActor in
         if recordOwnFrameEcho(windowId: windowId, echoedRect) { return }
+        invalidateFullscreenWindowList()
         if WindowMouseInteractionOpacityController.shared.shouldSuppressObserverEvent(windowId: windowId) {
             return
         }

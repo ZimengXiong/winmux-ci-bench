@@ -12,6 +12,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
     let sourcePid = axTaskLocalAppThreadToken?.pid
     Task { @MainActor in
         if recordOwnFrameEcho(windowId: windowId, echoedRect) { return }
+        invalidateFullscreenWindowList()
         await handleMovedEvent(windowId: windowId, notif: notif, sourcePid: sourcePid)
     }
 }
