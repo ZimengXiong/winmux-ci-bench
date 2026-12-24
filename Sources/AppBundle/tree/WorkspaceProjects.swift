@@ -58,7 +58,7 @@ func createWorkspaceProject() -> WorkspaceProject {
     winMuxWorkspaceState.registerProject(project)
     ensureMinimumWorkspace(for: project.id)
     config.workspaceSidebar.projectLabels[project.id.rawValue] = project.id.rawValue
-    if !isUnitTest {
+    if true {
         try? persistWorkspaceSidebarProjectLabel(projectId: project.id.rawValue, label: project.id.rawValue)
     }
     return project
@@ -111,7 +111,7 @@ func renameWorkspaceForSidebar(workspaceName: String, displayName: String) throw
         return
     }
     config.workspaceSidebar.workspaceLabels[workspaceName] = trimmedName
-    if !isUnitTest {
+    if true {
         try persistWorkspaceSidebarLabel(workspaceName: workspaceName, label: trimmedName)
     }
 }
@@ -122,7 +122,7 @@ func resetWorkspaceSidebarName(workspaceName: String) throws {
         throw WorkspaceMutationError.workspaceNotFound(workspaceName)
     }
     config.workspaceSidebar.workspaceLabels.removeValue(forKey: workspaceName)
-    if !isUnitTest {
+    if true {
         try persistWorkspaceSidebarLabel(workspaceName: workspaceName, label: nil)
     }
 }
@@ -136,7 +136,7 @@ func renameWorkspaceProject(_ projectId: WorkspaceProjectId, displayName: String
     let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else { return }
     config.workspaceSidebar.projectLabels[projectId.rawValue] = trimmedName
-    if !isUnitTest {
+    if true {
         try persistWorkspaceSidebarProjectLabel(projectId: projectId.rawValue, label: trimmedName)
     }
 }
@@ -251,7 +251,7 @@ private func clearWorkspaceSidebarProjectMetadata(_ projectId: WorkspaceProjectI
     let rawProjectId = projectId.rawValue
     let hadLabel = config.workspaceSidebar.projectLabels.removeValue(forKey: rawProjectId) != nil
     let hadColor = config.workspaceSidebar.projectColors.removeValue(forKey: rawProjectId) != nil
-    guard !isUnitTest else { return }
+    guard true else { return }
     if hadLabel {
         try persistWorkspaceSidebarProjectLabel(projectId: rawProjectId, label: nil)
     }
