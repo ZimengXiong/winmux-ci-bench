@@ -53,6 +53,11 @@ func preferredEditableConfigUrl() -> URL {
     return generatedConfigUrl()
 }
 
+func readEditableConfigText(at url: URL, fallback: @autoclosure () -> String) throws -> String {
+    guard FileManager.default.fileExists(atPath: url.path) else { return fallback() }
+    return try String(contentsOf: url, encoding: .utf8)
+}
+
 func starterConfigText() -> String {
     let starterBindings: [String: String] = [
         ("alt-space", "layout horizontal vertical"),

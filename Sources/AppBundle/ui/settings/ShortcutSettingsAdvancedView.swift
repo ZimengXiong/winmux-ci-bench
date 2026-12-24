@@ -77,7 +77,12 @@ struct ShortcutAdvancedView: View {
         targetUrl = resolvedUrl
         validationMessage = nil
         saveMessage = nil
-        configText = advancedConfigEditorCurrentText(for: resolvedUrl)
+        do {
+            configText = try readEditableConfigText(at: resolvedUrl, fallback: starterConfigText())
+        } catch {
+            configText = ""
+            validationMessage = error.localizedDescription
+        }
     }
 
     private func validateConfig() {
@@ -109,6 +114,7 @@ struct ShortcutAdvancedView: View {
                 if parentUrl.path != resolvedUrl.path {
                     try FileManager.default.createDirectory(at: parentUrl, withIntermediateDirectories: true)
                 }
+                _ = try readEditableConfigText(at: resolvedUrl, fallback: "")
                 try configText.write(to: resolvedUrl, atomically: true, encoding: .utf8)
                 let isOk = try await reloadConfig(forceConfigUrl: resolvedUrl)
                 if isOk {
@@ -128,14 +134,6 @@ struct ShortcutAdvancedView: View {
 @MainActor
 private func advancedConfigEditorTargetUrl() -> URL {
     preferredEditableConfigUrl()
-}
-
-@MainActor
-private func advancedConfigEditorCurrentText(for targetUrl: URL) -> String {
-    if let text = try? String(contentsOf: targetUrl, encoding: .utf8) {
-        return text
-    }
-    return starterConfigText()
 }
 
 struct OpenShortcutSettingsButton: View {

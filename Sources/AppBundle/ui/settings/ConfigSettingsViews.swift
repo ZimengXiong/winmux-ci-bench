@@ -367,7 +367,7 @@ private func persistSettingsConfig(section: String?, key: String, renderedValue:
     Task { @MainActor in
         do {
             let url = preferredEditableConfigUrl()
-            let current = (try? String(contentsOf: url, encoding: .utf8)) ?? starterConfigText()
+            let current = try readEditableConfigText(at: url, fallback: starterConfigText())
             let updated = updateSettingsScalarConfig(in: current, section: section, key: key, renderedValue: renderedValue)
             let parsed = parseConfig(updated)
             guard parsed.errors.isEmpty else {

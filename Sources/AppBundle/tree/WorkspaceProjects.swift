@@ -186,6 +186,12 @@ func deleteWorkspaceProjectFromSidebar(_ projectId: WorkspaceProjectId) async th
 }
 
 @MainActor
+private func hasSavedWorkspaceProjectMetadata(_ projectId: WorkspaceProjectId) -> Bool {
+    config.workspaceSidebar.projectLabels[projectId.rawValue] != nil ||
+        config.workspaceSidebar.projectColors[projectId.rawValue] != nil
+}
+
+@MainActor
 private func deleteWorkspaceProjectMovingWindowsToFallback(_ projectId: WorkspaceProjectId) throws {
     materializePersistedWorkspaceProjects()
     guard let project = winMuxWorkspaceState.projectsById[projectId] else {
@@ -193,6 +199,9 @@ private func deleteWorkspaceProjectMovingWindowsToFallback(_ projectId: Workspac
     }
     guard canDeleteWorkspaceProject(projectId) else {
         throw WorkspaceMutationError.projectCannotBeDeleted(project.name)
+    }
+    if !isUnitTest, hasSavedWorkspaceProjectMetadata(projectId) {
+        try persistWorkspaceSidebarProjectRemoval(projectId: projectId.rawValue)
     }
 
     let fallbackId = workspaceProjectFallbackForDeletion(excluding: projectId)
@@ -220,7 +229,8 @@ private func deleteWorkspaceProjectMovingWindowsToFallback(_ projectId: Workspac
     }
 
     winMuxWorkspaceState.projectsById.removeValue(forKey: projectId)
-    try clearWorkspaceSidebarProjectMetadata(projectId)
+    config.workspaceSidebar.projectLabels.removeValue(forKey: projectId.rawValue)
+    config.workspaceSidebar.projectColors.removeValue(forKey: projectId.rawValue)
     ensureVisibleActiveProjectWorkspaces()
     checkWorkspaceHierarchyInvariants()
 }
@@ -234,6 +244,9 @@ private func closeWindowsAndDeleteWorkspaceProject(_ projectId: WorkspaceProject
     guard canDeleteWorkspaceProject(projectId) else {
         throw WorkspaceMutationError.projectCannotBeDeleted(project.name)
     }
+    if !isUnitTest, hasSavedWorkspaceProjectMetadata(projectId) {
+        try checkWorkspaceSidebarConfigIsWritable()
+    }
 
     let windows = windowsInWorkspaceProject(projectId)
     if !windows.isEmpty {
@@ -244,20 +257,6 @@ private func closeWindowsAndDeleteWorkspaceProject(_ projectId: WorkspaceProject
     }
 
     try deleteWorkspaceProjectMovingWindowsToFallback(projectId)
-}
-
-@MainActor
-private func clearWorkspaceSidebarProjectMetadata(_ projectId: WorkspaceProjectId) throws {
-    let rawProjectId = projectId.rawValue
-    let hadLabel = config.workspaceSidebar.projectLabels.removeValue(forKey: rawProjectId) != nil
-    let hadColor = config.workspaceSidebar.projectColors.removeValue(forKey: rawProjectId) != nil
-    guard !isUnitTest else { return }
-    if hadLabel {
-        try persistWorkspaceSidebarProjectLabel(projectId: rawProjectId, label: nil)
-    }
-    if hadColor {
-        try persistWorkspaceSidebarProjectColor(projectId: rawProjectId, colorHex: nil)
-    }
 }
 
 @MainActor

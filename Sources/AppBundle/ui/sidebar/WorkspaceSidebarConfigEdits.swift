@@ -189,7 +189,7 @@ private func updateWorkspaceSidebarKeyValueSectionConfig(
 @MainActor
 func persistWorkspaceSidebarLabel(workspaceName: String, label: String?) throws {
     let targetUrl = preferredWorkspaceSidebarConfigUrl()
-    let currentText = (try? String(contentsOf: targetUrl, encoding: .utf8)) ?? ""
+    let currentText = try readEditableConfigText(at: targetUrl, fallback: "")
     let updatedText = updateWorkspaceSidebarLabelConfig(
         in: currentText,
         workspaceName: workspaceName,
@@ -204,7 +204,7 @@ func persistWorkspaceSidebarLabel(workspaceName: String, label: String?) throws 
 @MainActor
 func persistWorkspaceSidebarProjectLabel(projectId: String, label: String?) throws {
     let targetUrl = preferredWorkspaceSidebarConfigUrl()
-    let currentText = (try? String(contentsOf: targetUrl, encoding: .utf8)) ?? ""
+    let currentText = try readEditableConfigText(at: targetUrl, fallback: "")
     let updatedText = updateWorkspaceSidebarProjectLabelConfig(
         in: currentText,
         projectId: projectId,
@@ -219,7 +219,7 @@ func persistWorkspaceSidebarProjectLabel(projectId: String, label: String?) thro
 @MainActor
 func persistWorkspaceSidebarProjectColor(projectId: String, colorHex: String?) throws {
     let targetUrl = preferredWorkspaceSidebarConfigUrl()
-    let currentText = (try? String(contentsOf: targetUrl, encoding: .utf8)) ?? ""
+    let currentText = try readEditableConfigText(at: targetUrl, fallback: "")
     let updatedText = updateWorkspaceSidebarProjectColorConfig(
         in: currentText,
         projectId: projectId,
@@ -228,6 +228,28 @@ func persistWorkspaceSidebarProjectColor(projectId: String, colorHex: String?) t
     if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
     }
+    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+}
+
+@MainActor
+func checkWorkspaceSidebarConfigIsWritable() throws {
+    let targetUrl = preferredWorkspaceSidebarConfigUrl()
+    guard FileManager.default.fileExists(atPath: targetUrl.path) else { return }
+    _ = try String(contentsOf: targetUrl, encoding: .utf8)
+    let parent = targetUrl.resolvingSymlinksInPath().deletingLastPathComponent()
+    guard FileManager.default.isWritableFile(atPath: parent.path) else {
+        throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: targetUrl.path])
+    }
+}
+
+@MainActor
+func persistWorkspaceSidebarProjectRemoval(projectId: String) throws {
+    let targetUrl = preferredWorkspaceSidebarConfigUrl()
+    guard FileManager.default.fileExists(atPath: targetUrl.path) else { return }
+    let currentText = try String(contentsOf: targetUrl, encoding: .utf8)
+    let withoutLabel = updateWorkspaceSidebarProjectLabelConfig(in: currentText, projectId: projectId, label: nil)
+    let updatedText = updateWorkspaceSidebarProjectColorConfig(in: withoutLabel, projectId: projectId, colorHex: nil)
+    guard updatedText != currentText else { return }
     try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
 }
 
