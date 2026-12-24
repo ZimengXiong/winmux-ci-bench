@@ -10,6 +10,7 @@ SPARKLE_PUBLIC_KEY ?= kcc3956V3+Yo8GtwFJ8Odb9sphIr09/9dsuoYBNtxf0=
 ARGS ?=
 SIM_SEEDS ?= 500
 SIM_STEPS ?= 40
+SWIFT_TEST_FLAGS ?=
 
 .PHONY: generate xcodeproj build build-clean run run-clean cli check sim release install installed clean
 
@@ -86,7 +87,7 @@ check:
 	/bin/bash -lc 'cd "$(CURDIR)" && \
 	set -euo pipefail && \
 	source ./script/setup.sh && \
-	swift test && \
+	swift test $(SWIFT_TEST_FLAGS) && \
 	python3 -m unittest script/test_validate_appcast.py script/test_wm_model.py script/test_swift_lint.py && \
 	swift package resolve && \
 	git diff --exit-code -- Package.resolved'
