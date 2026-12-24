@@ -211,7 +211,6 @@ var monitors: [Monitor] {
     if isUnitTest, let override = monitorsOverrideForTests {
         return override
     }
-    if isUnitTest { return [mainMonitor] }
     guard Thread.isMainThread else { return computeMonitors() }
     refreshMonitorCachesIfNeeded()
     return monitorCaches.all ?? [mainMonitor]
@@ -219,7 +218,7 @@ var monitors: [Monitor] {
 
 var sortedMonitors: [Monitor] {
     let monitors = monitors
-    if Thread.isMainThread, !isUnitTest, let cached = monitorCaches.sorted { return cached }
+    if Thread.isMainThread, true, let cached = monitorCaches.sorted { return cached }
     let sorted = monitors.sorted {
         if $0.rect.minX != $1.rect.minX {
             return $0.rect.minX < $1.rect.minX
@@ -229,6 +228,6 @@ var sortedMonitors: [Monitor] {
         }
         return $0.monitorAppKitNsScreenScreensId < $1.monitorAppKitNsScreenScreensId
     }
-    if Thread.isMainThread, !isUnitTest { monitorCaches.sorted = sorted }
+    if Thread.isMainThread, true { monitorCaches.sorted = sorted }
     return sorted
 }
