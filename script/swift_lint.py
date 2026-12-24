@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_ROOTS = ("Sources", "ShellParserGenerated/Sources")
+SOURCE_ROOTS = ("Sources",)
 
 ESCAPE_HATCHES = {
     "nonisolated(unsafe)": re.compile(r"\bnonisolated\s*\(\s*unsafe\s*\)"),
