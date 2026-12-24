@@ -1,0 +1,31 @@
+name: State checks
+
+on:
+  push:
+    branches: ['bench/**']
+
+permissions:
+  contents: read
+
+jobs:
+  each:
+    name: Each reproduction alone
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build and run one by one
+        run: bash bench/each_test.sh
+
+  check:
+    name: Full test suite
+    if: github.ref_name != 'bench/verify-before'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build and test
+        run: |
+          source ./script/setup.sh
+          swift --version
+          make check

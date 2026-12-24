@@ -13,8 +13,8 @@ func placeAgentPane(_ source: TreeNode, relation: AgentPaneRelationKind, target:
         return
     }
 
+    guard target.canBeWrappedInTiles else { return }
     _ = source.unbindFromParent()
-    guard target.parent != nil else { return }
     let targetBinding = target.unbindFromParent()
     let newParent = TilingContainer(parent: targetBinding.parent, adaptiveWeight: targetBinding.adaptiveWeight, relation.orientation, .tiles, index: targetBinding.index)
     if relation.sourceIsAfterTarget {

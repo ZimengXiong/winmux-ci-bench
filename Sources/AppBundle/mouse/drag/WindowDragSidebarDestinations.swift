@@ -123,10 +123,9 @@ func shouldSuppressSameTabGroupSwapDestination(
     sourceWindow: Window,
     targetWindow: Window,
     subject: WindowDragSubject,
-    detachOrigin: TabDetachOrigin,
+    detachOrigin _: TabDetachOrigin,
 ) -> Bool {
     guard subject == .window,
-          detachOrigin == .tabStrip,
           let sourceParent = sourceWindow.parent as? TilingContainer,
           sourceParent.layout == .tabGroup,
           targetWindow.parent === sourceParent

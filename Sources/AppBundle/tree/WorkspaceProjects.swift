@@ -73,9 +73,9 @@ func workspaceProjectOrderPrecedes(_ lhs: WorkspaceProject, _ rhs: WorkspaceProj
 
 @MainActor
 func materializePersistedWorkspaceProjects() {
-    for (rawProjectId, label) in config.workspaceSidebar.projectLabels {
-        let projectId = WorkspaceProjectId(rawProjectId)
-        let name = label.trimmingCharacters(in: .whitespacesAndNewlines)
+    let labels = config.workspaceSidebar.projectLabels
+    for projectId in labels.keys.map({ WorkspaceProjectId($0) }).sorted() {
+        let name = labels[projectId.rawValue]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !name.isEmpty, winMuxWorkspaceState.projectsById[projectId] == nil else { continue }
         let order = winMuxWorkspaceState.nextProjectOrder()
         winMuxWorkspaceState.registerProject(WorkspaceProject(id: projectId, name: name, order: order))

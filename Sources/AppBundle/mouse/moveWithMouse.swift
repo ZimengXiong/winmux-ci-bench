@@ -184,12 +184,31 @@ private func moveTilingWindow(_ window: Window) {
 
 @MainActor
 func swapWindows(_ window1: Window, _ window2: Window) {
-    swapNodes(window1.moveNode, window2.moveNode)
+    let (node1, node2) = (window1.moveNode, window2.moveNode)
+    if node1 == node2 || canSwapNodes(node1, node2) {
+        swapNodes(node1, node2)
+    } else {
+        swapNodes(window1, window2)
+    }
+}
+
+@MainActor
+private func canSwapNodes(_ node1: TreeNode, _ node2: TreeNode) -> Bool {
+    func fits(_ node: TreeNode, inPlaceOf other: TreeNode) -> Bool {
+        switch other.parent?.cases {
+            case .tilingContainer: true
+            case .workspace: node is Window || other is TilingContainer
+            case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
+                 .macosHiddenAppsWindowsContainer, .macosPopupWindowsContainer, nil: false
+        }
+    }
+    return fits(node1, inPlaceOf: node2) && fits(node2, inPlaceOf: node1) &&
+        !node1.parentsWithSelf.contains(node2) && !node2.parentsWithSelf.contains(node1)
 }
 
 @MainActor
 func swapNodes(_ node1: TreeNode, _ node2: TreeNode) {
-    if node1 == node2 { return }
+    guard canSwapNodes(node1, node2) else { return }
     guard let index1 = node1.ownIndex else { return }
     guard let index2 = node2.ownIndex else { return }
 

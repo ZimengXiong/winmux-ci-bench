@@ -7,6 +7,12 @@ struct WindowStackSplitContext {
     let wrapsTargetDirectly: Bool
 }
 
+extension TreeNode {
+    var canBeWrappedInTiles: Bool {
+        parent is TilingContainer || self is TilingContainer && parent is Workspace
+    }
+}
+
 @MainActor
 func windowStackSplitContext(
     targetNode: TreeNode,
@@ -25,7 +31,7 @@ func windowStackSplitContext(
             wrapsTargetDirectly: false,
         )
     }
-    guard targetNode.parent is TilingContainer || targetNode.parent is Workspace else { return nil }
+    guard targetNode.canBeWrappedInTiles else { return nil }
     return WindowStackSplitContext(
         insertionParent: targetNode.parent as? TilingContainer,
         anchorNode: targetNode,

@@ -3,6 +3,11 @@ import Common
 @MainActor
 func createOrAppendWindowTabStack(sourceWindow: Window, onto targetWindow: Window) {
     guard sourceWindow != targetWindow else { return }
+    if let workspace = targetWindow.parent as? Workspace {
+        let binding = workspaceAppendBindingData(targetWorkspace: workspace, index: INDEX_BIND_LAST)
+        targetWindow.bind(to: binding.parent, adaptiveWeight: binding.adaptiveWeight, index: binding.index)
+    }
+    guard targetWindow.parent is TilingContainer else { return }
     let targetRect = normalizeTabStackSourceWindowFrame(sourceWindow: sourceWindow, targetWindow: targetWindow)
     if let targetParent = targetWindow.parent as? TilingContainer,
        targetParent.layout == .tabGroup

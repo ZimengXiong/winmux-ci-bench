@@ -43,11 +43,9 @@ struct AgentWorkspaceLayout: Codable {
         }
         workspace.seedMonitorIfNeeded(focusPane?.resolveNode()?.nodeMonitor ?? focus.workspace.workspaceMonitor)
         let oldWindows = workspace.allLeafWindowsRecursive
-        var referenced: Set<UInt32> = []
+        let floatingWindows = (floating ?? []).flatMap { $0.resolveNode()?.allLeafWindowsRecursive ?? [] }
+        var referenced = Set(floatingWindows.map(\.windowId))
         layout.collectWindowIds(result: &referenced)
-        for ref in floating ?? [] {
-            ref.resolveNode()?.allLeafWindowsRecursive.forEach { referenced.insert($0.windowId) }
-        }
 
         workspace.rootTilingContainer.unbindFromParent()
         switch layout {
@@ -56,7 +54,9 @@ struct AgentWorkspaceLayout: Codable {
             case .window, .tabGroup:
                 _ = try await layout.bind(into: workspace.rootTilingContainer, index: INDEX_BIND_LAST)
         }
-        bindFloatingPanes(to: workspace)
+        for window in floatingWindows {
+            window.bindAsFloatingWindow(to: workspace)
+        }
         restoreUnreferencedWindows(oldWindows, referenced: referenced, root: workspace.rootTilingContainer)
         layout.applySizeRatios(to: workspace.rootTilingContainer)
         if let focusNode = focusPane?.resolveNode() {
@@ -65,17 +65,8 @@ struct AgentWorkspaceLayout: Codable {
     }
 
     @MainActor
-    private func bindFloatingPanes(to workspace: Workspace) {
-        for ref in floating ?? [] {
-            if let node = ref.resolveNode(), let window = node as? Window {
-                window.bindAsFloatingWindow(to: workspace)
-            }
-        }
-    }
-
-    @MainActor
     private func restoreUnreferencedWindows(_ oldWindows: [Window], referenced: Set<UInt32>, root: TilingContainer) {
-        for window in oldWindows where !referenced.contains(window.windowId) && window.isBound {
+        for window in oldWindows where !referenced.contains(window.windowId) {
             if window.nodeWorkspace == nil || window.nodeWorkspace == root.nodeWorkspace {
                 window.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             }

@@ -387,7 +387,7 @@ func updateSettingsScalarConfig(in text: String, section: String?, key: String, 
     var lines = text.components(separatedBy: "\n")
     let start: Int
     let end: Int
-    if let header, let index = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == header }) {
+    if let header, let index = lines.firstIndex(where: { tomlSectionHeader(in: $0) == header }) {
         start = index + 1
         end = lines[start...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[") }) ?? lines.endIndex
     } else if let header {

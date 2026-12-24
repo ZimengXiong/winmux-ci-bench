@@ -119,15 +119,17 @@ func restoreFrozenWorldIfNeeded(_ frozenWorld: FrozenWorld, newlyDetectedWindow:
         let potentialOrphans = prevRoot.allLeafWindowsRecursive
         prevRoot.unbindFromParent()
         restoreTreeRecursive(frozenContainer: frozenWorkspace.rootTilingNode, parent: workspace, index: INDEX_BIND_LAST)
-        for window in (potentialOrphans - workspace.rootTilingContainer.allLeafWindowsRecursive) {
-            if let frozenWindow = frozenWindowById[window.windowId] {
-                if case .macos = frozenWindow.layoutReason {
-                    try await restoreFrozenUnconventionalWindow(window, frozenWindow, on: workspace)
-                    continue
-                }
+        let orphans = potentialOrphans - workspace.rootTilingContainer.allLeafWindowsRecursive
+        for window in orphans {
+            try await window.relayoutWindow(on: workspace, forceTile: true)
+        }
+        for window in orphans {
+            guard let frozenWindow = frozenWindowById[window.windowId] else { continue }
+            if case .macos = frozenWindow.layoutReason {
+                try await restoreFrozenUnconventionalWindow(window, frozenWindow, on: workspace)
+            } else {
                 applyFrozenWindowState(window, frozenWindow)
             }
-            try await window.relayoutWindow(on: workspace, forceTile: true)
         }
     }
 
