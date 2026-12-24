@@ -4,6 +4,18 @@ import AppKit
 /// split. This matches the minimum size used by the mouse resize gesture itself.
 let minimumTiledResizeWeight = CGFloat(80)
 
+func distributedTileWeights(_ weights: [CGFloat], total: CGFloat) -> [CGFloat] {
+    guard let delta = (total - weights.reduce(0, +)).div(weights.count) else { return [] }
+    let shifted = weights.map { $0 + delta }
+    let floor = min(minimumTiledResizeWeight, total / CGFloat(weights.count))
+    guard shifted.contains(where: { $0 < floor }) else { return shifted }
+    let surplus = shifted.map { max($0 - floor, 0) }
+    let totalSurplus = surplus.reduce(0, +)
+    guard totalSurplus > 0 else { return weights.map { _ in floor } }
+    let scale = (total - floor * CGFloat(weights.count)) / totalSurplus
+    return surplus.map { floor + $0 * scale }
+}
+
 struct TiledResizeAdjustment {
     let weight: CGFloat
     let multiplier: CGFloat
