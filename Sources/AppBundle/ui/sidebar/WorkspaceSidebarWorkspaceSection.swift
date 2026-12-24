@@ -325,18 +325,6 @@ extension WorkspaceSidebarWorkspaceSection {
     }
 }
 extension WorkspaceSidebarWorkspaceSection {
-    var headerButton: some View {
-        Button(action: handleSectionClick) {
-            header
-                .frame(maxWidth: .infinity, alignment: isCompact ? .center : .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: isCompact ? .center : .leading)
-        .contentShape(Rectangle())
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     var header: some View {
         Group {
             if isCompact {

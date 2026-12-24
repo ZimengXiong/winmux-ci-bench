@@ -55,13 +55,6 @@ func updateModeBindingConfig(
     return resultLines.joined(separator: "\n")
 }
 
-@MainActor
-func readMainModeBindingEntries() -> [String: String] {
-    let targetUrl = preferredShortcutSettingsConfigUrl()
-    let currentText = currentShortcutSettingsConfigText(for: targetUrl)
-    return readModeBindingEntries(in: currentText, modeName: mainModeId, tableKey: "binding")
-}
-
 func readModeBindingEntries(
     in configText: String,
     modeName: String = mainModeId,

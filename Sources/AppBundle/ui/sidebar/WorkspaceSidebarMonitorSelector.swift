@@ -30,9 +30,6 @@ struct WorkspaceSidebarMonitorSelector: View {
         }.max() ?? 0
         return max(ceil(maxTextWidth) + 50, 116)
     }
-    private var hasMultipleMonitors: Bool {
-        scopes.count { workspaceSidebarMonitorScopePoint($0.id) != nil } > 1
-    }
 
     private var quickScopes: [WorkspaceSidebarMonitorScopeViewModel] {
         var result = [

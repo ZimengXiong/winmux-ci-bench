@@ -59,7 +59,6 @@ struct WorkspaceSidebarProjectPager: View {
         let popupHeight = (rowCount * workspaceSidebarDropdownHeight) + rowSpacing + dividerHeight + popupPadding
         return popupHeight + workspaceSidebarSectionGap + controlsHeight
     }
-    var footerSpacing: CGFloat { isCompact ? 2 : 8 }
     var projectCreateButtonWidth: CGFloat { workspaceSidebarDropdownHeight }
     var projectPopupWidth: CGFloat {
         let names = projects.map(\.displayName) + ["Project"]

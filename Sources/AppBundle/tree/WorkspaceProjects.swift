@@ -34,11 +34,6 @@ func workspaceProjects() -> [WorkspaceProject] {
 }
 
 @MainActor
-func workspaceProjectName(_ projectId: WorkspaceProjectId) -> String {
-    workspaceProjects().first { $0.id == projectId }?.name ?? "Project"
-}
-
-@MainActor
 func workspaceProjectDisplayName(_ projectId: WorkspaceProjectId, fallbackName: String) -> String {
     workspaceProjects().first { $0.id == projectId }?.name ?? fallbackName
 }
