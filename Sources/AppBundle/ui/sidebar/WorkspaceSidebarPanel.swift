@@ -952,6 +952,7 @@ extension WorkspaceSidebarPanel {
     }
 
     func refresh(on monitor: Monitor) {
+        let previousLevel = level
         applyWorkspaceSidebarLayer(stayOnTop: config.workspaceSidebar.stayOnTop)
         guard let layout = currentSidebarPanelLayout(on: monitor) else {
             cancelExpansionWork()
@@ -992,7 +993,9 @@ extension WorkspaceSidebarPanel {
             viewModel.workspaceSidebarVisibleWidth = layout.collapsedWidth
         }
         updateMousePassthrough()
-        orderFrontRegardless()
+        if !isVisible || level != previousLevel {
+            orderFrontRegardless()
+        }
         // Panel geometry may have just changed under a stationary cursor; hover is otherwise
         // event-driven from the pointer monitors.
         scheduleHoverRecheckSoon()
