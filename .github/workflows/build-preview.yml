@@ -13,16 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-preview:
-    name: Test and build signed preview
+  test:
+    name: Test
     runs-on: macos-26
-    timeout-minutes: 60
-    environment: release
+    timeout-minutes: 30
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache Swift packages
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
-          fetch-depth: 0
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-
 
       - name: Install the pinned Swift toolchain
         run: |
@@ -31,7 +35,16 @@ jobs:
           swiftly install
 
       - name: Build and test
-        run: make check
+        run: make check SWIFT_TEST_FLAGS=--disable-index-store
+
+  build-preview:
+    name: Build signed preview
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: release
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Import the Apple Development certificate
         env:
