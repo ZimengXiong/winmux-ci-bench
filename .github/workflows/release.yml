@@ -56,13 +56,6 @@ jobs:
           echo "value=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
-      - name: Install the pinned Swift toolchain
-        if: steps.version.outputs.publish == 'true'
-        run: |
-          brew install swiftly
-          swiftly init --skip-install --assume-yes --verbose
-          swiftly install
-
       - name: Build and test
         if: steps.version.outputs.publish == 'true'
         run: make check

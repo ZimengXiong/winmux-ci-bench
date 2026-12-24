@@ -28,12 +28,6 @@ jobs:
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
           restore-keys: swiftpm-${{ runner.os }}-
 
-      - name: Install the pinned Swift toolchain
-        run: |
-          brew install swiftly
-          swiftly init --skip-install --assume-yes --verbose
-          swiftly install
-
       - name: Record tool versions
         run: |
           source ./script/setup.sh
