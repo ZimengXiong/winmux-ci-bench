@@ -32,7 +32,7 @@ private func updateWorkspaceSidebarScalarConfig(
     renderedValue: String,
 ) -> String {
     let lines = configText.components(separatedBy: "\n")
-    guard let sectionIndex = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == workspaceSidebarSectionHeader }) else {
+    guard let sectionIndex = lines.firstIndex(where: { tomlSectionHeader(in: $0) == workspaceSidebarSectionHeader }) else {
         var result = configText
         if !result.isEmpty, !result.hasSuffix("\n") {
             result += "\n"
@@ -46,14 +46,11 @@ private func updateWorkspaceSidebarScalarConfig(
     }
 
     let sectionEnd = lines[(sectionIndex + 1)...]
-        .firstIndex(where: { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            return trimmed.hasPrefix("[") && trimmed.hasSuffix("]")
-        }) ?? lines.endIndex
+        .firstIndex(where: isTomlSectionHeader) ?? lines.endIndex
 
     var resultLines = lines
     for lineIndex in (sectionIndex + 1)..<sectionEnd {
-        guard workspaceSidebarConfigKey(in: resultLines[lineIndex]) == key else { continue }
+        guard tomlAssignmentKey(in: resultLines[lineIndex]) == key else { continue }
         let indentation = String(resultLines[lineIndex].prefix(while: { $0.isWhitespace }))
         let trailingComment = trailingTomlComment(in: resultLines[lineIndex]).map { " " + $0 } ?? ""
         resultLines[lineIndex] = "\(indentation)\(key) = \(renderedValue)\(trailingComment)"
@@ -69,10 +66,7 @@ func persistWorkspaceSidebarMenuBarReserveHeight(_ height: Int) throws -> URL {
     let targetUrl = preferredWorkspaceSidebarConfigUrl()
     let currentText = (try? String(contentsOf: targetUrl, encoding: .utf8)) ?? starterConfigText()
     let updatedText = updateWorkspaceSidebarMenuBarReserveConfig(in: currentText, height: height)
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
     return targetUrl
 }
 
@@ -81,10 +75,7 @@ func persistWorkspaceSidebarProjectDeletionAction(_ action: WorkspaceProjectDele
     let targetUrl = preferredWorkspaceSidebarConfigUrl()
     let currentText = (try? String(contentsOf: targetUrl, encoding: .utf8)) ?? starterConfigText()
     let updatedText = updateWorkspaceSidebarProjectDeletionActionConfig(in: currentText, action: action)
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
     return targetUrl
 }
 
@@ -134,7 +125,7 @@ private func updateWorkspaceSidebarKeyValueSectionConfig(
     value: String?,
 ) -> String {
     let lines = configText.components(separatedBy: "\n")
-    guard let sectionIndex = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == sectionHeader }) else {
+    guard let sectionIndex = lines.firstIndex(where: { tomlSectionHeader(in: $0) == sectionHeader }) else {
         guard let value else { return configText }
         var result = configText
         if !result.isEmpty, !result.hasSuffix("\n") {
@@ -149,10 +140,7 @@ private func updateWorkspaceSidebarKeyValueSectionConfig(
     }
 
     let sectionEnd = lines[(sectionIndex + 1)...]
-        .firstIndex(where: { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            return trimmed.hasPrefix("[") && trimmed.hasSuffix("]")
-        }) ?? lines.endIndex
+        .firstIndex(where: isTomlSectionHeader) ?? lines.endIndex
 
     var resultLines = Array(lines[..<sectionIndex])
     resultLines.append(lines[sectionIndex])
@@ -160,7 +148,7 @@ private func updateWorkspaceSidebarKeyValueSectionConfig(
     var wroteValue = false
     var bodyLines: [String] = []
     for line in lines[(sectionIndex + 1)..<sectionEnd] {
-        if workspaceSidebarLabelKey(in: line) == key {
+        if tomlAssignmentKey(in: line) == key {
             if let value, !wroteValue {
                 bodyLines.append(tomlWorkspaceSidebarKeyValueLine(key: key, value: value))
                 wroteValue = true
@@ -173,7 +161,7 @@ private func updateWorkspaceSidebarKeyValueSectionConfig(
         bodyLines.append(tomlWorkspaceSidebarKeyValueLine(key: key, value: value))
     }
 
-    let hasAnyEntries = bodyLines.contains(where: { workspaceSidebarLabelKey(in: $0) != nil })
+    let hasAnyEntries = bodyLines.contains(where: { tomlAssignmentKey(in: $0) != nil })
     if hasAnyEntries {
         resultLines.append(contentsOf: bodyLines)
     } else {
@@ -195,10 +183,7 @@ func persistWorkspaceSidebarLabel(workspaceName: String, label: String?) throws 
         workspaceName: workspaceName,
         label: label,
     )
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
 }
 
 @MainActor
@@ -210,10 +195,7 @@ func persistWorkspaceSidebarProjectLabel(projectId: String, label: String?) thro
         projectId: projectId,
         label: label,
     )
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
 }
 
 @MainActor
@@ -225,30 +207,12 @@ func persistWorkspaceSidebarProjectColor(projectId: String, colorHex: String?) t
         projectId: projectId,
         colorHex: colorHex,
     )
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: .utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
 }
 
 @MainActor
 private func preferredWorkspaceSidebarConfigUrl() -> URL {
     preferredEditableConfigUrl()
-}
-
-private func workspaceSidebarLabelKey(in line: String) -> String? {
-    workspaceSidebarConfigKey(in: line)
-}
-
-private func workspaceSidebarConfigKey(in line: String) -> String? {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    guard !trimmed.isEmpty, !trimmed.hasPrefix("#"), let equals = trimmed.firstIndex(of: "=") else { return nil }
-    let key = trimmed[..<equals].trimmingCharacters(in: .whitespaces)
-    if key.hasPrefix("\""), key.hasSuffix("\""), key.count >= 2 {
-        let inner = key.dropFirst().dropLast()
-        return inner.replacingOccurrences(of: "\\\"", with: "\"").replacingOccurrences(of: "\\\\", with: "\\")
-    }
-    return String(key)
 }
 
 private func trailingTomlComment(in line: String) -> String? {
@@ -257,11 +221,5 @@ private func trailingTomlComment(in line: String) -> String? {
 }
 
 private func tomlWorkspaceSidebarKeyValueLine(key: String, value: String) -> String {
-    "\"\(tomlEscape(key))\" = \"\(tomlEscape(value))\""
-}
-
-private func tomlEscape(_ raw: String) -> String {
-    raw
-        .replacingOccurrences(of: "\\", with: "\\\\")
-        .replacingOccurrences(of: "\"", with: "\\\"")
+    "\"\(tomlDoubleQuoteEscape(key))\" = \"\(tomlDoubleQuoteEscape(value))\""
 }

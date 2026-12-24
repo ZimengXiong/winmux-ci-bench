@@ -14,7 +14,7 @@ func updateModeBindingConfig(
         .sorted { $0.key < $1.key }
         .map { tomlModeBindingLine(notation: $0.key, command: $0.value) }
 
-    guard let sectionIndex = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == sectionHeader }) else {
+    guard let sectionIndex = lines.firstIndex(where: { tomlSectionHeader(in: $0) == sectionHeader }) else {
         guard !renderedAssignments.isEmpty else { return configText }
         var result = configText
         if !result.isEmpty, !result.hasSuffix("\n") {
@@ -35,11 +35,10 @@ func updateModeBindingConfig(
     var resultLines = Array(lines[..<sectionIndex])
     var bodyLines: [String] = []
     for line in lines[(sectionIndex + 1)..<sectionEnd] {
+        if let key = tomlAssignmentKey(in: line), assignments.keys.contains(key) { continue }
         if let entry = parseTomlStringAssignment(line) {
             let command = canonicalConfigCommandScript(entry.value) ?? entry.value
-            if assignments.keys.contains(entry.key) || managedCommands.contains(command) {
-                continue
-            }
+            if managedCommands.contains(command) { continue }
         }
         bodyLines.append(line)
     }
@@ -69,7 +68,7 @@ func readModeBindingEntries(
 ) -> [String: String] {
     let sectionHeader = "[mode.\(modeName).\(tableKey)]"
     let lines = configText.components(separatedBy: "\n")
-    guard let sectionIndex = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == sectionHeader }) else {
+    guard let sectionIndex = lines.firstIndex(where: { tomlSectionHeader(in: $0) == sectionHeader }) else {
         return [:]
     }
     let sectionEnd = lines[(sectionIndex + 1)...]
@@ -95,10 +94,7 @@ func persistMainModeBindings(assignments: [String: String], managedCommands: Set
         managedCommands: managedCommands,
         assignments: assignments,
     )
-    if let parent = targetUrl.deletingLastPathComponent().takeIf({ $0.path != targetUrl.path }) {
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    }
-    try updatedText.write(to: targetUrl, atomically: true, encoding: String.Encoding.utf8)
+    try writeEditableConfigText(updatedText, to: targetUrl)
     return targetUrl
 }
 
@@ -130,16 +126,13 @@ private struct TomlStringAssignment {
 }
 
 private func parseTomlStringAssignment(_ line: String) -> TomlStringAssignment? {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    guard !trimmed.isEmpty, !trimmed.hasPrefix("#"), let equals = trimmed.firstIndex(of: "=") else { return nil }
-    let rawKey = String(trimmed[..<equals]).trimmingCharacters(in: .whitespaces)
-    let rawValue = stripTomlInlineComment(String(trimmed[trimmed.index(after: equals)...]))
-        .trimmingCharacters(in: .whitespaces)
-    guard let key = parseTomlKey(rawKey), let value = parseTomlStringLiteral(rawValue) else { return nil }
+    guard let assignment = splitTomlAssignment(line) else { return nil }
+    let rawValue = stripTomlInlineComment(assignment.value).trimmingCharacters(in: .whitespaces)
+    guard let key = parseTomlKey(assignment.key), let value = parseTomlStringLiteral(rawValue) else { return nil }
     return TomlStringAssignment(key: key, value: value)
 }
 
-private func stripTomlInlineComment(_ raw: String) -> String {
+func stripTomlInlineComment(_ raw: String) -> String {
     var result = ""
     var inSingle = false
     var inDouble = false
@@ -167,7 +160,7 @@ private func stripTomlInlineComment(_ raw: String) -> String {
     return result
 }
 
-private func parseTomlKey(_ rawKey: String) -> String? {
+func parseTomlKey(_ rawKey: String) -> String? {
     if let key = parseTomlStringLiteral(rawKey) {
         return key
     }
@@ -223,17 +216,11 @@ private func renderTomlKey(_ raw: String) -> String {
         : "\"\(tomlDoubleQuoteEscape(raw))\""
 }
 
-private func tomlDoubleQuoteEscape(_ raw: String) -> String {
+func tomlDoubleQuoteEscape(_ raw: String) -> String {
     raw
         .replacingOccurrences(of: "\\", with: "\\\\")
         .replacingOccurrences(of: "\"", with: "\\\"")
         .replacingOccurrences(of: "\n", with: "\\n")
         .replacingOccurrences(of: "\r", with: "\\r")
         .replacingOccurrences(of: "\t", with: "\\t")
-}
-
-private func isTomlSectionHeader(_ line: String) -> Bool {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    return (trimmed.hasPrefix("[[") && trimmed.hasSuffix("]]")) ||
-        (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))
 }

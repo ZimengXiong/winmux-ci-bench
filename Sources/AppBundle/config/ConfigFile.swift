@@ -286,17 +286,11 @@ private func keyboardConfigSections(from rawToml: String, keepMatchingSections: 
 }
 
 private func isAerospaceKeyboardSectionHeader(_ line: String) -> Bool {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    return trimmed == "[key-mapping]" ||
-        trimmed == "[mode]" ||
-        trimmed.hasPrefix("[mode.") ||
-        trimmed.hasPrefix("[[mode.")
-}
-
-private func isTomlSectionHeader(_ line: String) -> Bool {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    return (trimmed.hasPrefix("[[") && trimmed.hasSuffix("]]")) ||
-        (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))
+    guard let header = tomlSectionHeader(in: line) else { return false }
+    return header == "[key-mapping]" ||
+        header == "[mode]" ||
+        header.hasPrefix("[mode.") ||
+        header.hasPrefix("[[mode.")
 }
 
 func findCustomConfigUrl() -> ConfigFile {
