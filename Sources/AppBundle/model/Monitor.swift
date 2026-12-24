@@ -211,6 +211,7 @@ var monitors: [Monitor] {
     if isUnitTest, let override = monitorsOverrideForTests {
         return override
     }
+    if isUnitTest { return [mainMonitor] }
     guard Thread.isMainThread else { return computeMonitors() }
     refreshMonitorCachesIfNeeded()
     return monitorCaches.all ?? [mainMonitor]
