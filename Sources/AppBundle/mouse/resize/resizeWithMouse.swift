@@ -8,6 +8,7 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
     let sourcePid = axTaskLocalAppThreadToken?.pid
     Task { @MainActor in
         if recordOwnFrameEcho(windowId: windowId, echoedRect) { return }
+        invalidateFullscreenWindowList()
         if WindowMouseInteractionOpacityController.shared.shouldSuppressObserverEvent(windowId: windowId) {
             return
         }
@@ -55,7 +56,6 @@ private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeUserDataKey<CGFloat
 
 @MainActor
 func updateCompositedResizePreview(_ window: Window, rect: Rect) {
-    syncClosedWindowsCacheToCurrentWorld()
     // The actively resized content stays real. Hide all tab chrome, including the active
     // group, so every inactive group can be represented by one uninterrupted glass pane.
     WindowTabStripPanelController.shared.hideChromeDuringMouseInteraction(showFrameOnly: false)

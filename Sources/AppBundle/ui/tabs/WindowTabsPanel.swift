@@ -12,6 +12,11 @@ let windowTabReorderDropClearDelay: TimeInterval = 0.24
 @MainActor
 var windowPreviewCornerRadiusCache: [UInt32: CGFloat] = [:]
 
+private let windowPreviewCornerRetryDelay: Duration = .seconds(60)
+
+@MainActor
+private var windowPreviewCornerRetryAt: [UInt32: ContinuousClock.Instant] = [:]
+
 // macOS 27 unified the window corner radius across the system, so a radius measured from any
 // window is a better fallback for unmeasurable windows than a hardcoded constant.
 @MainActor
@@ -22,11 +27,14 @@ func estimatedWindowPreviewCornerRadius(for windowId: UInt32) -> CGFloat {
     if let cached = windowPreviewCornerRadiusCache[windowId] {
         return cached
     }
-    guard CGPreflightScreenCaptureAccess(),
-          let resolvedRadius = estimateWindowPreviewCornerRadiusFromImage(windowId: windowId)
-    else {
-        return lastMeasuredWindowCornerRadius ?? windowTabPreviewCornerRadius
+    let fallback = lastMeasuredWindowCornerRadius ?? windowTabPreviewCornerRadius
+    if let retryAt = windowPreviewCornerRetryAt[windowId], ContinuousClock.now < retryAt { return fallback }
+    guard CGPreflightScreenCaptureAccess() else { return fallback }
+    guard let resolvedRadius = estimateWindowPreviewCornerRadiusFromImage(windowId: windowId) else {
+        windowPreviewCornerRetryAt[windowId] = .now + windowPreviewCornerRetryDelay
+        return fallback
     }
+    windowPreviewCornerRetryAt[windowId] = nil
     windowPreviewCornerRadiusCache[windowId] = resolvedRadius
     lastMeasuredWindowCornerRadius = resolvedRadius
     return resolvedRadius

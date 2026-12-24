@@ -38,10 +38,59 @@ struct FullscreenContentSnapshot {
 @MainActor private var settledFullscreenChromeRecheckTask: Task<Void, Never>? = nil
 @MainActor private var fullscreenContentSnapshotForTests: FullscreenContentSnapshot? = nil
 
+struct FullscreenWindowListKey: Equatable {
+    let frontmostPid: pid_t?
+    let managedWindowIds: Set<UInt32>
+    let frameGeneration: UInt64
+}
+
+struct FullscreenWindowListCache {
+    static let lifetime: Duration = .milliseconds(250)
+
+    private var windows: [FullscreenContentWindow] = []
+    private var key: FullscreenWindowListKey? = nil
+    private var expiresAt: ContinuousClock.Instant = .now
+
+    func reusable(for key: FullscreenWindowListKey, now: ContinuousClock.Instant = .now) -> [FullscreenContentWindow]? {
+        self.key == key && now < expiresAt ? windows : nil
+    }
+
+    mutating func store(_ windows: [FullscreenContentWindow], for key: FullscreenWindowListKey, now: ContinuousClock.Instant = .now) {
+        self.windows = windows
+        self.key = key
+        expiresAt = now + Self.lifetime
+    }
+
+    mutating func invalidate() {
+        windows = []
+        key = nil
+    }
+}
+
+@MainActor private var fullscreenWindowListCache = FullscreenWindowListCache()
+@MainActor private var fullscreenWindowListRecheckTask: Task<Void, Never>? = nil
+
 @MainActor
-func updateNativeFullscreenChromeSuppression() {
+func invalidateFullscreenWindowList() {
+    fullscreenWindowListCache.invalidate()
+}
+
+@MainActor
+private func scheduleFullscreenWindowListRecheck() {
+    guard fullscreenWindowListRecheckTask == nil else { return }
+    fullscreenWindowListRecheckTask = $refreshSessionEvent.withValue(nil) {
+        Task { @MainActor in
+            try? await Task.sleep(for: FullscreenWindowListCache.lifetime)
+            fullscreenWindowListRecheckTask = nil
+            updateNativeFullscreenChromeSuppression()
+        }
+    }
+}
+
+@MainActor
+func updateNativeFullscreenChromeSuppression(canReuseWindowList: Bool = false) {
     let previous = fullscreenChromeSuppression
-    let current = currentFullscreenChromeSuppression()
+    let current = currentFullscreenChromeSuppression(canReuseWindowList: canReuseWindowList)
     fullscreenChromeSuppression = current
     syncFullscreenChromeRecheckTask()
     guard current.chromeMonitorIds != previous.chromeMonitorIds ||
@@ -90,11 +139,11 @@ private func syncFullscreenChromeRecheckTask() {
 }
 
 @MainActor
-private func currentFullscreenChromeSuppression() -> FullscreenChromeSuppression {
+private func currentFullscreenChromeSuppression(canReuseWindowList: Bool) -> FullscreenChromeSuppression {
     guard TrayMenuModel.shared.isEnabled else { return FullscreenChromeSuppression() }
     let snapshot = isUnitTest
         ? fullscreenContentSnapshotForTests ?? FullscreenContentSnapshot()
-        : currentFullscreenContentSnapshot()
+        : currentFullscreenContentSnapshot(canReuseWindowList: canReuseWindowList)
     var result = detectFullscreenContent(
         snapshot,
         monitors: monitors,
@@ -237,12 +286,29 @@ func resetFullscreenChromeSuppressionForTests() {
 }
 
 @MainActor
-private func currentFullscreenContentSnapshot() -> FullscreenContentSnapshot {
+private func fullscreenContentWindows(frontmostPid: pid_t?, canReuse: Bool) -> [FullscreenContentWindow] {
+    let key = FullscreenWindowListKey(
+        frontmostPid: frontmostPid,
+        managedWindowIds: Set(MacWindow.allWindowsMap.keys),
+        frameGeneration: AxFrameRecords.generation,
+    )
+    if canReuse, let windows = fullscreenWindowListCache.reusable(for: key) {
+        scheduleFullscreenWindowListRecheck()
+        return windows
+    }
+    let windows = onScreenFullscreenContentWindows()
+    fullscreenWindowListCache.store(windows, for: key)
+    return windows
+}
+
+@MainActor
+private func currentFullscreenContentSnapshot(canReuseWindowList: Bool) -> FullscreenContentSnapshot {
     let screens = NSScreen.screens
+    let frontmostPid = NSWorkspace.shared.frontmostApplication?.processIdentifier
     return FullscreenContentSnapshot(
         displaySpaces: ManagedDisplaySpaces.shared.current(),
-        windows: onScreenFullscreenContentWindows(),
-        frontmostPid: NSWorkspace.shared.frontmostApplication?.processIdentifier,
+        windows: fullscreenContentWindows(frontmostPid: frontmostPid, canReuse: canReuseWindowList),
+        frontmostPid: frontmostPid,
         topSafeAreaInsets: Dictionary(uniqueKeysWithValues: screens.enumerated().map { ($0.offset + 1, $0.element.safeAreaInsets.top) }),
         isRegularApp: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular },
     )

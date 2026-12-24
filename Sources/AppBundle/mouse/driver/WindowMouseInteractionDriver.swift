@@ -570,6 +570,7 @@ extension WindowMouseInteractionDriver {
         let isNewSession = resizeSession != session
         logWindowDragLive("resize.start window=\(windowId) isNewSession=\(isNewSession) existingSession=\(String(describing: resizeSession)) mouseDown=\(isLeftMouseButtonDown) kind=\(getCurrentMouseManipulationKind())")
         if isNewSession {
+            syncClosedWindowsCacheToCurrentWorld()
             resetResizeTrackingState()
             clearPendingWindowDragIntent()
         }

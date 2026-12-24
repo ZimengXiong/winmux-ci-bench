@@ -161,6 +161,8 @@ extension WorkspaceSidebarPanel {
         guard isVisible,
               config.workspaceSidebar.enabled,
               workspaceSidebarAllowsLeftEdgeTrap(config.workspaceSidebar),
+              let layoutMonitor = sortedMonitors.first(where: { workspaceSidebarMonitorScopeId(for: $0) == monitorScopeId }),
+              hasMonitorImmediatelyLeft(of: layoutMonitor),
               !currentSessionModifierFlags().contains(.maskShift),
               !isMouseWindowDragInProgress(),
               !isWorkspaceSidebarItemDragActive(),
@@ -174,17 +176,14 @@ extension WorkspaceSidebarPanel {
 
         defer { lastEdgeTrapSample = sample }
         let previous = lastEdgeTrapSample
-        guard sample.timestamp >= edgeTrapSuppressedUntil,
-              let layoutMonitor = sortedMonitors.first(where: { workspaceSidebarMonitorScopeId(for: $0) == monitorScopeId })
-        else {
-            debugWorkspaceSidebarEdgeTrapLog("skipSuppressedOrNoMonitor panel=\(monitorScopeId) sampleTime=\(sample.timestamp) suppressUntil=\(edgeTrapSuppressedUntil)")
+        guard sample.timestamp >= edgeTrapSuppressedUntil else {
+            debugWorkspaceSidebarEdgeTrapLog("skipSuppressed panel=\(monitorScopeId) sampleTime=\(sample.timestamp) suppressUntil=\(edgeTrapSuppressedUntil)")
             edgeTrapStartedAt = nil
             return
         }
-        let hasLeftMonitor = hasMonitorImmediatelyLeft(of: layoutMonitor)
         let crossesTrapRegion = crossesLeftEdgeTrapRegion(point: sample.point, previous: previous?.point, of: layoutMonitor)
-        guard hasLeftMonitor, crossesTrapRegion else {
-            debugWorkspaceSidebarEdgeTrapLog("skipRegion panel=\(monitorScopeId) hasLeftMonitor=\(hasLeftMonitor) crosses=\(crossesTrapRegion) monitorFrame=\(layoutMonitor.rect) samplePoint=\(sample.point) previousPoint=\(String(describing: previous?.point))")
+        guard crossesTrapRegion else {
+            debugWorkspaceSidebarEdgeTrapLog("skipRegion panel=\(monitorScopeId) crosses=\(crossesTrapRegion) monitorFrame=\(layoutMonitor.rect) samplePoint=\(sample.point) previousPoint=\(String(describing: previous?.point))")
             edgeTrapStartedAt = nil
             return
         }
@@ -952,6 +951,7 @@ extension WorkspaceSidebarPanel {
     }
 
     func refresh(on monitor: Monitor) {
+        let previousLevel = level
         applyWorkspaceSidebarLayer(stayOnTop: config.workspaceSidebar.stayOnTop)
         guard let layout = currentSidebarPanelLayout(on: monitor) else {
             cancelExpansionWork()
@@ -992,7 +992,9 @@ extension WorkspaceSidebarPanel {
             viewModel.workspaceSidebarVisibleWidth = layout.collapsedWidth
         }
         updateMousePassthrough()
-        orderFrontRegardless()
+        if !isVisible || level != previousLevel {
+            orderFrontRegardless()
+        }
         // Panel geometry may have just changed under a stationary cursor; hover is otherwise
         // event-driven from the pointer monitors.
         scheduleHoverRecheckSoon()
