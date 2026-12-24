@@ -55,13 +55,6 @@ func updateModeBindingConfig(
     return resultLines.joined(separator: "\n")
 }
 
-@MainActor
-func readMainModeBindingEntries() -> [String: String] {
-    let targetUrl = preferredShortcutSettingsConfigUrl()
-    let currentText = currentShortcutSettingsConfigText(for: targetUrl)
-    return readModeBindingEntries(in: currentText, modeName: mainModeId, tableKey: "binding")
-}
-
 func readModeBindingEntries(
     in configText: String,
     modeName: String = mainModeId,
@@ -87,7 +80,7 @@ func readModeBindingEntries(
 @MainActor
 func persistMainModeBindings(assignments: [String: String], managedCommands: Set<String>) throws -> URL {
     let targetUrl = preferredShortcutSettingsConfigUrl()
-    let currentText = currentShortcutSettingsConfigText(for: targetUrl)
+    let currentText = try readEditableConfigText(at: targetUrl, fallback: starterConfigText())
     let updatedText = updateModeBindingConfig(
         in: currentText,
         modeName: mainModeId,
@@ -114,14 +107,6 @@ func canonicalConfigCommandScript(_ raw: String) -> String? {
 @MainActor
 private func preferredShortcutSettingsConfigUrl() -> URL {
     preferredEditableConfigUrl()
-}
-
-@MainActor
-private func currentShortcutSettingsConfigText(for targetUrl: URL) -> String {
-    if let text = try? String(contentsOf: targetUrl, encoding: .utf8) {
-        return text
-    }
-    return starterConfigText()
 }
 
 private struct TomlStringAssignment {
