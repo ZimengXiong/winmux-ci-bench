@@ -56,7 +56,6 @@ private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeUserDataKey<CGFloat
 
 @MainActor
 func updateCompositedResizePreview(_ window: Window, rect: Rect) {
-    syncClosedWindowsCacheToCurrentWorld()
     // The actively resized content stays real. Hide all tab chrome, including the active
     // group, so every inactive group can be represented by one uninterrupted glass pane.
     WindowTabStripPanelController.shared.hideChromeDuringMouseInteraction(showFrameOnly: false)
