@@ -141,9 +141,7 @@ private func syncFullscreenChromeRecheckTask() {
 @MainActor
 private func currentFullscreenChromeSuppression(canReuseWindowList: Bool) -> FullscreenChromeSuppression {
     guard TrayMenuModel.shared.isEnabled else { return FullscreenChromeSuppression() }
-    let snapshot = isUnitTest
-        ? fullscreenContentSnapshotForTests ?? FullscreenContentSnapshot()
-        : currentFullscreenContentSnapshot(canReuseWindowList: canReuseWindowList)
+    let snapshot = fullscreenContentSnapshotForTests ?? currentFullscreenContentSnapshot(canReuseWindowList: canReuseWindowList)
     var result = detectFullscreenContent(
         snapshot,
         monitors: monitors,
