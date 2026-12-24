@@ -27,6 +27,7 @@ private struct ConfigFileWatcher: ~Copyable {
 @MainActor private var debounceTask: Task<Void, any Error>? = nil
 
 private let debounceDelay: Duration = .milliseconds(200)
+private let missingFileRecheckDelay: Duration = .seconds(1)
 
 @MainActor func syncConfigFileWatcher() {
     currentWatcher = nil
@@ -35,6 +36,9 @@ private let debounceDelay: Duration = .milliseconds(200)
         debounceTask?.cancel()
         debounceTask = Task {
             try await Task.sleep(for: debounceDelay)
+            while !FileManager.default.fileExists(atPath: configUrl.path) {
+                try await Task.sleep(for: missingFileRecheckDelay)
+            }
             if let token: RunSessionGuard = .isServerEnabled {
                 try await runLightSession(.configAutoReload, token) {
                     _ = try await reloadConfig()
