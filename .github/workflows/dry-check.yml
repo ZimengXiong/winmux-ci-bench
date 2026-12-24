@@ -1,0 +1,70 @@
+name: Release steps without publishing
+
+on:
+  push:
+    branches: ['bench/release-check']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Validate the version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "VERSION must contain one stable semantic version, such as 1.2.3." >&2
+            exit 1
+          fi
+
+          if git rev-parse --verify --quiet "refs/tags/v$version"; then
+            echo "Version $version is already released; there is nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest_tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -1)"
+          if [[ -n "$latest_tag" ]]; then
+            IFS=. read -r old_major old_minor old_patch <<< "${latest_tag#v}"
+            IFS=. read -r new_major new_minor new_patch <<< "$version"
+            if (( new_major < old_major ||
+                  (new_major == old_major && new_minor < old_minor) ||
+                  (new_major == old_major && new_minor == old_minor && new_patch <= old_patch) )); then
+              echo "VERSION $version must be newer than ${latest_tag#v}." >&2
+              exit 1
+            fi
+          fi
+
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        if: steps.version.outputs.publish == 'true'
+        run: make check
+
+      - name: Build unsigned archive
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -eo pipefail
+          make xcodeproj
+          xcodebuild -project WinMux.xcodeproj -scheme WinMux -configuration Release \
+            -archivePath .release/WinMux.xcarchive -derivedDataPath .release/dd \
+            CODE_SIGNING_ALLOWED=NO archive | tail -5
