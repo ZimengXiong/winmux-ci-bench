@@ -57,11 +57,6 @@ struct WinMuxWorkspaceState {
         rebuildProjectWorkspaceIndexes()
     }
 
-    mutating func resetDisplayAssignments() {
-        monitorViewportsById = [:]
-        displayMemory = DisplayMemory()
-    }
-
     mutating func resetWorkspaceRegistryForTests(defaultProjectName: String) {
         workspaceById = [:]
         workspaceIdByName = [:]

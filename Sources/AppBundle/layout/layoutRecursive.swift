@@ -300,30 +300,6 @@ extension TreeNode {
     }
 
     @MainActor
-    fileprivate func hideAllWindowsExcept(_ targetWindow: Window) async throws {
-        switch nodeCases {
-            case .window(let window):
-                guard window != targetWindow else { return }
-                window.lastAppliedLayoutPhysicalRect = nil
-                window.lastAppliedLayoutVirtualRect = nil
-                if let macWindow = window as? MacWindow {
-                    try await macWindow.hideInCorner(.bottomRightCorner)
-                }
-            case .tilingContainer(let container):
-                for child in container.children {
-                    try await child.hideAllWindowsExcept(targetWindow)
-                }
-            case .workspace(let workspace):
-                for child in workspace.children {
-                    try await child.hideAllWindowsExcept(targetWindow)
-                }
-            case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
-                 .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
-                return
-        }
-    }
-
-    @MainActor
     fileprivate func hideAllWindowsExcept(_ targetNode: TreeNode) async throws {
         if self === targetNode { return }
         switch nodeCases {

@@ -22,13 +22,10 @@ let workspaceSidebarWindowRowsLeadingIndent: CGFloat = 8
 let workspaceSidebarAppIconSize: CGFloat = 14
 let workspaceSidebarAppIconTextSpacing: CGFloat = 6
 let workspaceSidebarTabGroupChildLeadingIndent: CGFloat = workspaceSidebarAppIconSize + workspaceSidebarAppIconTextSpacing - 2
-let workspaceSidebarControlHeight: CGFloat = 30
 let workspaceSidebarDropdownHeight: CGFloat = 28
 let workspaceSidebarSearchHeight: CGFloat = 28
 let workspaceSidebarDropdownCornerRadius: CGFloat = RadiusToken.card
 let workspaceSidebarDropdownPadding: CGFloat = 7
-let workspaceSidebarDropdownLabelSize: CGFloat = 11.5
-let workspaceSidebarDropdownSymbolSize: CGFloat = 10.5
 let workspaceSidebarPagerHeight: CGFloat = 32
 let workspaceSidebarWorkspaceSectionHeaderHeight: CGFloat = 32
 let workspaceSidebarWorkspaceRowHeight: CGFloat = 24
@@ -36,9 +33,7 @@ let workspaceSidebarWorkspaceSectionHeightCompact: CGFloat = 32
 let workspaceSidebarWorkspaceSectionHeightExpanded: CGFloat = 32
 let workspaceSidebarInUseOverrideEmptySectionMinHeight: CGFloat = 76
 let workspaceSidebarProjectDotFrameHeight: CGFloat = 32
-let workspaceSidebarMenuRowHeight: CGFloat = 28
 let workspaceSidebarMenuRowSpacing: CGFloat = 3
-let workspaceSidebarMenuRowHorizontalPadding: CGFloat = 10
 let workspaceSidebarHoverAnimation: Animation = MotionToken.hover
 let workspaceSidebarReducedMotionHoverAnimation: Animation = MotionToken.quick
 let workspaceSidebarProjectSwipeIntentThreshold: CGFloat = 5
@@ -109,10 +104,6 @@ extension WorkspaceSidebarPanel {
     }
 }
 extension WorkspaceSidebarPanel {
-    func updateDropTargets(_ targets: [WorkspaceSidebarDropTargetFrame]) {
-        workspaceSidebarDropTargets = convertDropTargets(targets)
-    }
-
     func convertDropTargets(_ targets: [WorkspaceSidebarDropTargetFrame]) -> [WorkspaceSidebarDropTarget] {
         targets.compactMap { target in
             let windowRect = hostingView.convert(target.frame, to: nil)
@@ -998,11 +989,6 @@ extension WorkspaceSidebarPanel {
         // Panel geometry may have just changed under a stationary cursor; hover is otherwise
         // event-driven from the pointer monitors.
         scheduleHoverRecheckSoon()
-    }
-
-    func refreshForCurrentDragIfNeeded() {
-        guard isMouseWindowDragInProgress() else { return }
-        WorkspaceSidebarPanel.refreshAll()
     }
 
     func resetHiddenSidebarState() {

@@ -75,11 +75,6 @@ func replaceClosedWindowsCache(_ frozenWorld: FrozenWorld) {
     closedWindowsCache = frozenWorld
 }
 
-@MainActor
-func syncClosedWindowsCacheToCurrentWorld() {
-    closedWindowsCache = snapshotCurrentFrozenWorld()
-}
-
 @MainActor func restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: Window) async throws -> Bool {
     try await restoreFrozenWorldIfNeeded(closedWindowsCache, newlyDetectedWindow: newlyDetectedWindow)
 }
@@ -253,6 +248,7 @@ private func collectFrozenWindowsRecursive(_ frozenContainer: FrozenContainer, r
 //
 // That's why we have to refresh the cache every time layout or visible workspace assignment changes. Those changes can
 // be caused by running commands and with mouse manipulations.
-@MainActor func resetClosedWindowsCache() {
-    closedWindowsCache = FrozenWorld(workspaces: [], monitors: [], windowIds: [])
+@MainActor
+func syncClosedWindowsCacheToCurrentWorld() {
+    closedWindowsCache = snapshotCurrentFrozenWorld()
 }
