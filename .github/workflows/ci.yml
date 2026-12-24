@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['bench/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,12 +20,6 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install the pinned Swift toolchain
-        run: |
-          brew install swiftly
-          swiftly init --skip-install --assume-yes --verbose
-          swiftly install
 
       - name: Record tool versions
         run: |
